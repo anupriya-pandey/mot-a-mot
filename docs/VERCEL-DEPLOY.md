@@ -3,9 +3,10 @@
 ## Option A — GitHub integration (preferred)
 
 1. Import `anupriya-pandey/mot-a-mot` (or this fork) in the [Vercel dashboard](https://vercel.com/new).
-2. Framework preset: **Next.js** (auto-detected). Root directory: `.`
+2. This app uses **Next.js static export** (`output: "export"` → `out/`).  
+   `vercel.json` sets `outputDirectory` to `out` so it overrides any leftover Vite `dist` project setting.
 3. No environment variables required for the fixture MVP.
-4. Deploy the branch `cursor/relationship-intelligence-mvp-1e6a` or `main` after merge.
+4. Deploy the PR branch or `main` after merge. Preview URL appears on the GitHub PR check.
 
 ## Option B — Vercel CLI
 
