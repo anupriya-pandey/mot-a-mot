@@ -349,6 +349,11 @@ export function WorkspaceApp() {
                 {draft.body}
               </pre>
               <p className="mt-4 text-xs text-white/55">{draft.disclaimer}</p>
+              {notice?.tone === "warn" && (
+                <p className="mt-4 border border-[var(--signal)]/40 bg-[var(--signal)]/15 px-3 py-2 text-sm text-[var(--signal-soft)]">
+                  {notice.text}
+                </p>
+              )}
               <div className="mt-5 flex flex-wrap gap-2">
                 <button
                   type="button"
