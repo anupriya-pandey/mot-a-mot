@@ -27,6 +27,7 @@ export type Article = {
   summary: string;
   promotional?: boolean;
   url: string;
+  insight?: string;
 };
 
 export type PastSuggestion = {
@@ -53,3 +54,14 @@ export type DraftResult = {
   timingNote: string;
   disclaimer: string;
 };
+
+export type UserNote = {
+  id: string;
+  source: "typed" | "scan" | "voice";
+  contactHint?: string;
+  text: string;
+  createdAt: string;
+  imageName?: string;
+};
+
+export type WorkspaceTab = "notes" | "followups" | "profile";

@@ -1,12 +1,36 @@
 import type { Article, Contact, PastSuggestion } from "@/lib/types";
 
-/** Alex — MBA student recruiting / networking persona from the product brief. */
-export const student = {
-  name: "Alex",
-  program: "MBA",
+/**
+ * Demo profile — presented as the signed-in user in Profile / Your workspace.
+ * Underlying sample data still mirrors the MBA recruiting persona from the brief.
+ */
+export const userProfile = {
+  name: "Alex Rivera",
+  preferredName: "Alex",
+  program: "MBA · Class of 2027",
+  school: "Graduate School of Business",
+  headline: "Exploring utilities, renewables, and tech strategy roles",
   focus: ["utilities", "renewables", "tech strategy"],
   bookTake:
-    "The book felt too theoretical overall, but the grid-cost chapter was genuinely useful for utility transitions.",
+    "The Grid Reset felt too theoretical overall, but the grid-cost chapter was genuinely useful for how operators think about transitions.",
+  background: [
+    "Pre-MBA: two years in energy analytics at a regional utility.",
+    "Recruiting focus this term: strategy seats that still touch the physical grid.",
+    "Comfortable drafting short, personal follow-ups — hates generic “just checking in” notes.",
+  ],
+  preferences: [
+    "Never auto-send. Always review drafts.",
+    "Prefer one concrete hook over three vague ones.",
+    "Articles only with publisher + date, and only after I’ve opened them.",
+  ],
+};
+
+/** @deprecated use userProfile — kept for suggest engine naming */
+export const student = {
+  name: userProfile.preferredName,
+  program: "MBA",
+  focus: userProfile.focus,
+  bookTake: userProfile.bookTake,
 };
 
 export const contacts: Contact[] = [
@@ -77,6 +101,8 @@ export const articles: Article[] = [
     topics: ["utilities", "renewables", "grid"],
     summary:
       "Operators are delaying some renewables interconnection until cost allocation rules stabilize; useful framing for utility vs renewables trade-offs.",
+    insight:
+      "The clearest takeaway: grid-cost allocation is now a strategy variable, not just an engineering one — which is exactly the tension Priya named between utility and renewables paths.",
     url: "https://example.com/energy-policy-weekly/grid-upgrade-costs-2026",
   },
   {
@@ -87,6 +113,8 @@ export const articles: Article[] = [
     topics: ["renewables", "storage", "M&A"],
     summary:
       "Corporate development teams are bundling storage with late-stage wind/solar assets; promotional tone from a deal advisory newsletter.",
+    insight:
+      "One useful angle: storage is being bought as firm capacity insurance, not as a standalone bet — worth flagging carefully since this source is promotional.",
     promotional: true,
     url: "https://example.com/renewables-deal-desk/storage-ma",
   },
@@ -98,11 +126,12 @@ export const articles: Article[] = [
     topics: ["utilities", "tech strategy", "AI"],
     summary:
       "Pragmatic look at where AI helps dispatch and where pilots stall — relevant to Helix-style tech strategy conversations.",
+    insight:
+      "The piece’s honest line: AI helps most where dispatch data is already clean — a grounded talking point for Marcus without overselling pilots.",
     url: "https://example.com/utility-tech-review/ai-grid-ops",
   },
 ];
 
-/** Prior suggestions already shown — quality gate drops repeats. */
 export const pastSuggestions: PastSuggestion[] = [
   {
     id: "past-1",
@@ -116,13 +145,13 @@ export const pastSuggestions: PastSuggestion[] = [
 export const knowledgeDocs = [
   {
     id: "notes",
-    title: "Alex’s notes on three recent conversations",
+    title: "Your conversation notes",
     role: "Primary contact and context notes",
     status: "attached" as const,
   },
   {
     id: "articles",
-    title: "Article shortlist from news search",
+    title: "Article shortlist",
     role: "Curated shareable articles with publisher + date",
     status: "attached" as const,
   },
@@ -158,5 +187,15 @@ export const starterPrompts = [
     label: "Find a shareable article for utilities / renewables",
     contactId: "priya-shah",
     intent: "article" as const,
+  },
+];
+
+export const seedIntakeNotes = [
+  {
+    id: "seed-priya",
+    source: "typed" as const,
+    contactHint: "priya-shah",
+    text: "Coffee with Priya after the alumni panel. She asked how I’m weighing utility vs renewables strategy paths, recommended The Grid Reset (grid-cost chapter), and offered an intro to her renewables PMO lead once I share my notes.",
+    createdAt: "2026-11-28T18:20:00Z",
   },
 ];

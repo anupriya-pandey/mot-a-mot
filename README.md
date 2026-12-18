@@ -1,13 +1,14 @@
-# Followup — Relationship Intelligence
+# Thread — Relationship Intelligence
 
-Web MVP of the MBA networking **Follow-up assistant**: suggest up to three genuine reasons to reconnect (Why + Based on), draft messages around the student’s own view, and never send.
+Warm follow-ups for MBA networking and recruiting relationships.
 
-Demo persona: **Alex** (MBA recruiting — utilities / renewables / tech strategy).
+Capture notes (type, scan, or voice), get up to three genuine reasons to reconnect, and draft messages **you** send. Thread never auto-sends.
 
 ## Stack
 
-- Next.js 15 (App Router) + TypeScript + Tailwind CSS v4
-- Fixture-driven suggestion engine (no LLM required for the MVP)
+- Next.js 15 (App Router, static export) + TypeScript + Tailwind CSS v4
+- Client-side OCR via `tesseract.js`; voice via Web Speech API
+- Fixture-driven suggestion engine (no LLM required for MVP)
 - Deploy target: Vercel
 
 ## Run locally
@@ -21,12 +22,12 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ## What’s in the MVP
 
-- Landing page (brand-first)
-- Workspace with Alex’s contacts from conversation notes
-- ≤3 reconnect reasons with quality gates (drop repeats / thin invents)
-- Draft + suggested timing; copy only — “Send it for me” refuses
-- Knowledge panel mirroring the three uploaded docs model
-- Starter prompts matching the product scenarios
+- Brand landing for **Thread**
+- **Your workspace** with Notes → Follow-ups → Profile
+- Note intake: type, scan/photo OCR, voice transcript
+- Warm reconnect reasons (Why + Based on) grounded in your notes
+- Drafts + “I have not read it” paths (10-min insight or hectic deferral)
+- Profile with your background and preferences
 
 ## Deploy
 

@@ -1,4 +1,4 @@
-import { articles, pastSuggestions, student } from "@/data/fixtures";
+import { articles, pastSuggestions, userProfile } from "@/data/fixtures";
 import type {
   Article,
   Contact,
@@ -20,44 +20,60 @@ function alreadyUsed(
 ): boolean {
   const fp = fingerprint(kind, detail);
   return log.some(
-    (p) =>
-      p.contactId === contactId &&
-      (p.fingerprint === fp || p.fingerprint === fingerprint(kind, detail)),
+    (p) => p.contactId === contactId && p.fingerprint === fp,
   );
 }
 
-function articleFits(contact: Contact, article: Article): boolean {
+function articleFits(contact: Contact, article: Article, extraNotes?: string): boolean {
   const bag = new Set(
-    [...contact.interests, ...contact.notes.toLowerCase().split(/\W+/)].map(
-      (t) => t.toLowerCase(),
-    ),
+    [
+      ...contact.interests,
+      ...contact.notes.toLowerCase().split(/\W+/),
+      ...(extraNotes ?? "").toLowerCase().split(/\W+/),
+    ].map((t) => t.toLowerCase()),
   );
   return article.topics.some((t) => bag.has(t.toLowerCase()));
 }
 
+function firstName(contact: Contact): string {
+  return contact.name.split(" ")[0];
+}
+
+function clip(text: string, n = 160): string {
+  const t = text.trim().replace(/\s+/g, " ");
+  return t.length > n ? `${t.slice(0, n).trim()}…` : t;
+}
+
 /**
- * Suggest up to three reconnect reasons. Drops irrelevant, repeated, or
- * invented hooks silently (quality gate from the product brief).
+ * Suggest up to three reconnect reasons. Warm, human, MBA-networking tone.
+ * Drops irrelevant, repeated, or invented hooks silently.
  */
 export function suggestReasons(
   contact: Contact,
-  opts?: { preferArticle?: boolean; log?: PastSuggestion[] },
+  opts?: {
+    preferArticle?: boolean;
+    log?: PastSuggestion[];
+    userNotes?: string;
+  },
 ): {
   reasons: ReconnectReason[];
   status: "ok" | "limited" | "none";
   hookQuestion?: string;
 } {
   const log = opts?.log ?? pastSuggestions;
+  const userNotes = opts?.userNotes?.trim() ?? "";
+  const mergedNotes = [contact.notes, userNotes].filter(Boolean).join(" ");
   const candidates: ReconnectReason[] = [];
+  const who = firstName(contact);
 
   for (const commitment of contact.openCommitments) {
     if (alreadyUsed(contact.id, "open_commitment", commitment, log)) continue;
     candidates.push({
       id: `${contact.id}-commitment-${candidates.length}`,
       kind: "open_commitment",
-      why: `You left an open commitment with ${contact.name.split(" ")[0]} — closing it is a natural, credible reconnect.`,
+      why: `${who} is still waiting on something you offered — following through feels thoughtful, not transactional.`,
       basedOn: commitment,
-      suggestedTiming: "Within 2–3 days while the conversation is still warm",
+      suggestedTiming: "In the next couple of days, while the thread is still warm",
     });
   }
 
@@ -66,14 +82,14 @@ export function suggestReasons(
     candidates.push({
       id: `${contact.id}-rec-${candidates.length}`,
       kind: "recommendation",
-      why: `Follow up on something ${contact.name.split(" ")[0]} specifically recommended — it shows you took their advice seriously.`,
+      why: `${who} put a specific recommendation in your hands. Coming back with your honest take shows you valued their time.`,
       basedOn: rec,
-      suggestedTiming: "This week, after you’ve skimmed the recommended material",
+      suggestedTiming: "This week, once you’ve spent a little time with what they suggested",
     });
   }
 
   const topicMatch = contact.interests.find((i) =>
-    student.focus.some((f) => f.toLowerCase() === i.toLowerCase()),
+    userProfile.focus.some((f) => f.toLowerCase() === i.toLowerCase()),
   );
   if (topicMatch) {
     const detail = `Shared focus on ${topicMatch}`;
@@ -81,44 +97,44 @@ export function suggestReasons(
       candidates.push({
         id: `${contact.id}-topic-${candidates.length}`,
         kind: "shared_topic",
-        why: `You share a live topic with ${contact.name.split(" ")[0]} that ties to your recruiting focus.`,
-        basedOn: `${detail}. From notes: ${contact.notes.slice(0, 140)}…`,
-        suggestedTiming: "When you have one concrete observation to add — not a generic check-in",
+        why: `You and ${who} already share a live topic that connects to your recruiting path — a short, specific note lands better than a broad check-in.`,
+        basedOn: `${detail}. From your notes: ${clip(mergedNotes || contact.notes)}`,
+        suggestedTiming: "When you have one concrete observation — not a generic hello",
         limitedContext: contact.thinContext,
       });
     }
   }
 
-  if (contact.notes.length > 40 && !contact.thinContext) {
-    const detail = contact.notes.slice(0, 100);
+  if (mergedNotes.length > 40 && !contact.thinContext) {
+    const detail = clip(mergedNotes, 100);
     if (!alreadyUsed(contact.id, "contact_background", detail, log)) {
       candidates.push({
         id: `${contact.id}-bg-${candidates.length}`,
         kind: "contact_background",
-        why: `Your notes capture a specific detail from ${contact.name.split(" ")[0]}’s world worth acknowledging.`,
-        basedOn: contact.notes,
+        why: `There’s a real detail from your conversation with ${who} worth acknowledging — it keeps the relationship personal.`,
+        basedOn: clip(mergedNotes, 220),
         suggestedTiming: "Next business day if you have something new to add",
       });
     }
   }
 
-  const fittingArticles = articles.filter((a) => articleFits(contact, a));
+  const fittingArticles = articles.filter((a) =>
+    articleFits(contact, a, userNotes),
+  );
   for (const article of fittingArticles) {
     if (alreadyUsed(contact.id, "article", article.id, log)) continue;
-    // Don't force irrelevant articles — only when they fit (already filtered)
     candidates.push({
       id: `${contact.id}-art-${article.id}`,
       kind: "article",
-      why: `A recent piece with a named source could support a utilities/renewables follow-up — open it before sharing.`,
+      why: `A recent piece could gently extend your conversation with ${who} — only after you’ve opened it yourself.`,
       basedOn: `${article.title} — ${article.publisher}, ${article.date}${
-        article.promotional ? " (promotional content — label it as such)" : ""
+        article.promotional ? " (promotional — say so if you share it)" : ""
       }. ${article.summary}`,
-      suggestedTiming: "After you’ve opened and skimmed the article yourself",
+      suggestedTiming: "After a short skim, when you have one insight of your own",
       articleId: article.id,
     });
   }
 
-  // Prefer article path when user asked for one
   let ranked = candidates;
   if (opts?.preferArticle) {
     ranked = [
@@ -126,7 +142,6 @@ export function suggestReasons(
       ...candidates.filter((c) => c.kind !== "article"),
     ];
   } else {
-    // Prefer open commitments & recommendations over generic topic/article
     const order: ReasonKind[] = [
       "open_commitment",
       "recommendation",
@@ -139,21 +154,15 @@ export function suggestReasons(
     );
   }
 
-  // Cap at 3; quality gate already dropped repeats / thin invents
   const reasons = ranked.slice(0, 3);
 
   if (reasons.length === 0) {
-    if (contact.thinContext) {
-      return {
-        reasons: [],
-        status: "none",
-        hookQuestion: `What’s one personal detail or shared interest with ${contact.name.split(" ")[0]} that isn’t in your notes yet?`,
-      };
-    }
     return {
       reasons: [],
       status: "none",
-      hookQuestion: `What has changed since you last spoke with ${contact.name.split(" ")[0]}?`,
+      hookQuestion: contact.thinContext
+        ? `What else do you remember from talking with ${who}? One personal detail can unlock a warmer follow-up.`
+        : `What’s changed since you last spoke with ${who}? Capture it in your notes first.`,
     };
   }
 
@@ -161,7 +170,7 @@ export function suggestReasons(
     return {
       reasons: reasons.map((r) => ({ ...r, limitedContext: true })),
       status: "limited",
-      hookQuestion: `Want a sharper hook — what else do you remember from talking with ${contact.name.split(" ")[0]}?`,
+      hookQuestion: `Based on limited context, this may feel generic — what else do you remember about ${who}?`,
     };
   }
 
@@ -176,45 +185,63 @@ export function getArticle(id?: string): Article | undefined {
 export function draftMessage(
   contact: Contact,
   reason: ReconnectReason,
-  opts?: { useBookTake?: boolean },
+  opts?: { useBookTake?: boolean; userNotes?: string; insight?: string },
 ): DraftResult {
-  const first = contact.name.split(" ")[0];
+  const who = firstName(contact);
   const article = getArticle(reason.articleId);
+  const sign = userProfile.preferredName;
 
   let body = "";
 
   if (reason.kind === "open_commitment") {
-    body = `Hi ${first},\n\nHope you’re well. Circling back on my note about the tech-strategy offer choice — I’ve been weighing a utilities/renewables-facing path against a pure tech-strategy seat, and your framing helped.\n\n${
-      opts?.useBookTake
-        ? `${student.bookTake}\n\n`
-        : ""
-    }Would you have 15 minutes next week for a quick follow-up?\n\nBest,\n${student.name}`;
+    body = `Hi ${who},\n\nI’ve been thinking about our conversation and wanted to close the loop on what I promised.\n\n${
+      opts?.useBookTake ? `${userProfile.bookTake}\n\n` : ""
+    }I’ve been weighing a utilities/renewables-facing path against a pure tech-strategy seat, and your framing helped. Would you have 15 minutes next week?\n\nWarmly,\n${sign}`;
   } else if (reason.kind === "recommendation") {
-    body = `Hi ${first},\n\nThank you again for recommending The Grid Reset. ${student.bookTake}\n\nCurious whether that grid-cost lens still matches what you’re seeing at ${contact.company}.\n\nBest,\n${student.name}`;
+    body = `Hi ${who},\n\nThank you again for recommending The Grid Reset — I finally sat with it.\n\n${userProfile.bookTake}\n\nCurious whether that grid-cost lens still matches what you’re seeing at ${contact.company}.\n\nWarmly,\n${sign}`;
   } else if (reason.kind === "article" && article) {
-    body = `Hi ${first},\n\nCame across a piece that seemed relevant to our conversation on ${contact.interests[0] ?? "strategy"}: “${article.title}” (${article.publisher}, ${article.date}).${
-      article.promotional ? " Sharing with the note that it’s from a deal newsletter, so take the tone accordingly." : ""
-    }\n\nI haven’t assumed you’ve read it — worth a skim if useful. Happy to compare notes.\n\nBest,\n${student.name}`;
+    const insightLine = opts?.insight
+      ? `\n\nOne thing that stuck with me: ${opts.insight}`
+      : "";
+    body = `Hi ${who},\n\nI came across a piece that made me think of our conversation on ${contact.interests[0] ?? "strategy"}: “${article.title}” (${article.publisher}, ${article.date}).${
+      article.promotional
+        ? " Flagging that it’s from a deal newsletter, so take the tone with a grain of salt."
+        : ""
+    }${insightLine}\n\nNo pressure to read — just thought it might resonate. Happy to compare notes if useful.\n\nWarmly,\n${sign}`;
   } else {
-    body = `Hi ${first},\n\nI’ve been thinking back to our conversation${
+    const noteHint = opts?.userNotes?.trim()
+      ? `\n\nI’ve been sitting with something from our last chat: ${clip(opts.userNotes, 120)}`
+      : "";
+    body = `Hi ${who},\n\nI’ve been thinking back to our conversation${
       contact.interests[0] ? ` about ${contact.interests[0]}` : ""
-    }. ${
-      opts?.useBookTake ? student.bookTake + "\n\n" : ""
-    }If useful, I’d welcome your take when you have a moment.\n\nBest,\n${student.name}`;
+    }.${noteHint}${
+      opts?.useBookTake ? `\n\n${userProfile.bookTake}` : ""
+    }\n\nIf you have a moment sometime soon, I’d love your take.\n\nWarmly,\n${sign}`;
   }
 
   return {
     body,
     timingNote: reason.suggestedTiming,
     disclaimer:
-      "Draft only — you review and send. This assistant never sends messages or chooses contacts for you.",
+      "Draft only — you review and send. Thread never sends messages for you.",
   };
 }
 
-export function refuseSend(): string {
-  return "I won’t send messages or choose who you contact. I can draft a note for a contact you name, or suggest reconnect reasons from your notes — you decide and send.";
+/** Option B: honest “this week is hectic” deferral draft. */
+export function draftHecticDeferral(contact: Contact): DraftResult {
+  const who = firstName(contact);
+  return {
+    body: `Hi ${who},\n\nI hope you’re doing well. I wanted to say I’ve been meaning to follow up properly, but this week has been hectic on my end.\n\nI’ll come back to you next week with a more thoughtful note — didn’t want silence to feel like I disappeared.\n\nWarmly,\n${userProfile.preferredName}`,
+    timingNote: "Send now if you need breathing room; follow up next week as promised",
+    disclaimer:
+      "A warm deferral — honest about capacity, still keeps the thread alive. You send it.",
+  };
 }
 
-export function refuseFalseRead(): string {
-  return "I won’t claim you read something you didn’t. Open the article first, or I can draft wording that doesn’t imply you’ve read it.";
+/** Option A helper: insight after a short skim (grounded in article fixture). */
+export function skimInsight(article: Article): string {
+  return (
+    article.insight ??
+    `After a short skim: ${article.summary} (${article.publisher}, ${article.date}).`
+  );
 }

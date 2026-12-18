@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { Fraunces, Outfit } from "next/font/google";
+import { Fraunces, Nunito } from "next/font/google";
 import "./globals.css";
 
-const outfit = Outfit({
-  variable: "--font-outfit",
+const nunito = Nunito({
+  variable: "--font-nunito",
   subsets: ["latin"],
   display: "swap",
 });
@@ -15,9 +15,9 @@ const fraunces = Fraunces({
 });
 
 export const metadata: Metadata = {
-  title: "Followup — Relationship Intelligence",
+  title: "Thread — warm follow-ups for relationships that matter",
   description:
-    "MBA networking follow-up assistant: genuine reasons to reconnect, drafts you review and send. Never sends for you.",
+    "Capture notes, get genuine reasons to reconnect, and draft messages you send yourself. Thread never auto-sends.",
 };
 
 export default function RootLayout({
@@ -27,7 +27,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${outfit.variable} ${fraunces.variable} antialiased`}>
+      <body className={`${nunito.variable} ${fraunces.variable} antialiased`}>
         {children}
       </body>
     </html>
